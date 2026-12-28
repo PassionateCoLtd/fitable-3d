@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FITABLE TABLE BIKE · 3D VIEW</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --ink: #23211E;
+    --ink-soft: #6C6860;
+    --ink-muted: #9A958C;
+    --glass: rgba(255, 255, 255, 0.82);
+    --glass-border: rgba(35, 33, 30, 0.09);
+    --accent: #23211E;
+    --accent-warm: #8E7F6D;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 42%, #FAF9F6 0%, #ECEAE3 72%, #E3E0D8 100%);
+    font-family: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+
+  /* Top-left architectural header */
+  #header {
+    position: fixed;
+    top: 24px;
+    left: 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .45s ease;
+  }
+  #header.show { opacity: 1; }
+  .brand-line {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-warm);
+    transition: background .3s ease, transform .3s ease;
+  }
+  .status-dot.folded {
+    background: var(--ink);
+    transform: scale(1.15);
+  }
+
+  /* Top-right camera preset buttons (FITABLE exclusive) */
+  #cam-presets {
+    position: fixed;
+    top: 24px;
+    right: 26px;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 4px 16px rgba(24, 22, 18, 0.05);
+    opacity: 0;
+    transition: opacity .45s ease;
+  }
+  #cam-presets.show { opacity: 1; }
+  #cam-presets button {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease;
+    white-space: nowrap;
+  }
+  #cam-presets button:hover { color: var(--ink); }
+  #cam-presets button.active {
+    background: var(--ink);
+    color: #FFFFFF;
+  }
+
+  /* Auto-dismiss gesture hint right above dock */
+  #gesture-hint {
+    position: fixed;
+    left: 50%;
+    bottom: 92px;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(35, 33, 30, 0.06);
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .45s ease, transform .45s ease;
+  }
+  #gesture-hint.show { opacity: 1; }
+  #gesture-hint.dismissed {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  #gesture-hint svg {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    flex-shrink: 0;
+  }
+
+  /* Bottom-center signature FITABLE interactive fold dock */
+  #dock {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 10px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    width: min(460px, calc(100% - 32px));
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 10px 32px rgba(24, 22, 18, 0.08);
+    opacity: 0;
+    transition: opacity .45s ease, transform .45s ease;
+  }
+  #dock.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .dock-btn {
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: background .22s ease, color .22s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .dock-btn:hover { color: var(--ink); }
+  .dock-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: #FFFFFF;
+  }
+
+  /* Custom interactive fold scrubber inside dock */
+  .slider-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    min-width: 84px;
+  }
+  .slider-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(35, 33, 30, 0.12);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .slider-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--ink);
+    border-radius: 999px;
+  }
+  #fold-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 36px;
+    margin: 0;
+    background: transparent;
+    cursor: ew-resize;
+    position: relative;
+    z-index: 2;
+  }
+  #fold-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 2.5px solid var(--ink);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+    transition: transform .15s ease;
+  }
+  #fold-range:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+  #fold-range::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 2.5px solid var(--ink);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  }
+
+  /* Loading overlay */
+  #load {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: radial-gradient(circle at 50% 42%, #FAF9F6 0%, #ECEAE3 100%);
+    z-index: 20;
+    transition: opacity .35s ease;
+  }
+  #load.hide { opacity: 0; pointer-events: none; }
+  #load-text { font-size: 13px; font-weight: 500; color: var(--ink-soft); letter-spacing: -0.01em; }
+  #load-bar-wrap {
+    width: 132px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(35, 33, 30, 0.12);
+    overflow: hidden;
+  }
+  #load-bar {
+    width: 8%;
+    height: 100%;
+    background: var(--ink);
+    border-radius: 999px;
+    transition: width .15s linear;
+  }
+
+  @media (max-width: 600px) {
+    #header {
+      top: 16px;
+      left: 16px;
+      gap: 3px;
+    }
+    .brand-line { font-size: 10px; letter-spacing: 0.15em; }
+    .status-pill { font-size: 13px; }
+    #cam-presets {
+      top: 16px;
+      right: 16px;
+      padding: 3px;
+    }
+    #cam-presets button {
+      font-size: 11.5px;
+      height: 28px;
+      padding: 0 9px;
+    }
+    #gesture-hint {
+      bottom: 78px;
+      font-size: 11.5px;
+      padding: 6px 12px;
+    }
+    #dock {
+      bottom: 16px;
+      width: calc(100% - 24px);
+      padding: 5px 6px;
+      gap: 6px;
+    }
+    .dock-btn {
+      font-size: 12.5px;
+      height: 36px;
+      padding: 0 12px;
+    }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="load">
+  <div id="load-text">3D 모델 불러오는 중… 0%</div>
+  <div id="load-bar-wrap"><div id="load-bar"></div></div>
+</div>
+
+<div id="header">
+  <div class="brand-line">FITABLE OBJET · TABLE BIKE</div>
+  <div class="status-pill">
+    <span class="status-dot" id="status-dot"></span>
+    <span id="status-text">워크스페이스 · 펼침</span>
+  </div>
+</div>
+
+<div id="cam-presets" role="group" aria-label="카메라 시점">
+  <button data-cam="hero" class="active">기본</button>
+  <button data-cam="slim">정면</button>
+  <button data-cam="top">위에서</button>
+</div>
+
+<div id="gesture-hint">
+  <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"/></svg>
+  <span>드래그로 360° 회전 · 아래 바를 밀어 접어보세요</span>
+</div>
+
+<div id="dock" role="group" aria-label="접힘 제어">
+  <button class="dock-btn" data-state="open" aria-pressed="true">펼침</button>
+  <div class="slider-wrap">
+    <div class="slider-track"><div class="slider-fill" id="slider-fill"></div></div>
+    <input id="fold-range" type="range" min="0" max="100" value="0" aria-label="접힘 정도 조절">
+  </div>
+  <button class="dock-btn" data-state="fold" aria-pressed="false">접힘</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const params = new URLSearchParams(location.search);
+const INITIAL_STATE = params.get('state') === 'fold' ? 'fold' : 'open';
+const AUTO_ROTATE = params.get('autorotate') !== '0';
+
+const MOB = matchMedia('(pointer:coarse)').matches || innerWidth < 680;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOB ? 1.75 : 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.91;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+// Transparent WebGL background so CSS radial studio gradient shines cleanly behind the bike!
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.42;
+
+const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 50);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.enablePan = false;
+controls.autoRotate = AUTO_ROTATE;
+controls.autoRotateSpeed = 0.65;
+controls.maxPolarAngle = Math.PI * 0.51;
+controls.minPolarAngle = Math.PI * 0.08;
+
+// Warm architectural studio lighting
+const keyLight = new THREE.DirectionalLight(0xFFFDF8, 1.55);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(MOB ? 1024 : 2048, MOB ? 1024 : 2048);
+keyLight.shadow.bias = -0.00045;
+keyLight.shadow.radius = 3.2;
+scene.add(keyLight, keyLight.target);
+
+const rimLight = new THREE.DirectionalLight(0xF7F2E8, 0.65);
+rimLight.position.set(-2.6, 2.2, -2.0);
+scene.add(rimLight);
+
+scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xDCD7CD, 0.58));
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+const loadEl = document.getElementById('load');
+const loadText = document.getElementById('load-text');
+const loadBar = document.getElementById('load-bar');
+const headerEl = document.getElementById('header');
+const statusDot = document.getElementById('status-dot');
+const statusText = document.getElementById('status-text');
+const camPresetsEl = document.getElementById('cam-presets');
+const camBtns = [...camPresetsEl.querySelectorAll('button')];
+const hintEl = document.getElementById('gesture-hint');
+const dockEl = document.getElementById('dock');
+const openBtn = dockEl.querySelector('[data-state="open"]');
+const foldBtn = dockEl.querySelector('[data-state="fold"]');
+const foldRange = document.getElementById('fold-range');
+const sliderFill = document.getElementById('slider-fill');
+
+function dismissHint() {
+  hintEl.classList.add('dismissed');
+}
+
+let userInteracting = false;
+let camTween = null;
+
+controls.addEventListener('start', () => {
+  controls.autoRotate = false;
+  userInteracting = true;
+  camTween = null;
+  dismissHint();
+  camBtns.forEach(b => b.classList.remove('active'));
+});
+controls.addEventListener('end', () => {
+  userInteracting = false;
+});
+
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+draco.setDecoderConfig({ type: 'js' });
+
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+
+let mixer = null;
+let actions = [];
+let clipDuration = 2.133;
+let animTime = 0;
+let targetTime = 0;
+let openTargetY = null;
+let foldTargetY = null;
+let camBase = null;
+
+function updateStatusUI(p) {
+  const pct = Math.round(p * 100);
+  foldRange.value = String(pct);
+  sliderFill.style.width = `${pct}%`;
+
+  const isFolded = p >= 0.96;
+  const isOpen = p <= 0.04;
+  openBtn.setAttribute('aria-pressed', String(isOpen));
+  foldBtn.setAttribute('aria-pressed', String(isFolded));
+  statusDot.classList.toggle('folded', isFolded);
+
+  if (isOpen) {
+    statusText.textContent = '워크스페이스 · 펼침';
+  } else if (isFolded) {
+    statusText.textContent = '슬림 접힘 · 최대 폭 26.5cm';
+  } else if (p < 0.38) {
+    statusText.textContent = '1단계 · 테이블·안장 내리는 중';
+  } else if (p < 0.72) {
+    statusText.textContent = '2단계 · 테이블 날개 접는 중';
+  } else {
+    statusText.textContent = '3단계 · 지지다리 수납 중';
+  }
+}
+
+function syncAnim(t) {
+  animTime = Math.max(0, Math.min(clipDuration, t));
+  if (mixer && actions.length) {
+    for (const a of actions) a.time = animTime;
+    mixer.update(0);
+  }
+  const p = clipDuration > 0 ? animTime / clipDuration : 0;
+  if (openTargetY !== null && foldTargetY !== null && !userInteracting && !camTween) {
+    const ep = p * p * (3 - 2 * p);
+    const newY = openTargetY + (foldTargetY - openTargetY) * ep;
+    const dy = newY - controls.target.y;
+    controls.target.y = newY;
+    camera.position.y += dy;
+  }
+  updateStatusUI(p);
+}
+
+function setState(state, instant = false) {
+  targetTime = state === 'fold' ? clipDuration : 0;
+  if (instant) syncAnim(targetTime);
+}
+
+function moveCameraPreset(name, instant = false) {
+  if (!camBase) return;
+  const presets = {
+    hero: { az: 42, el: 16, distMul: 1.0 },
+    slim: { az: 8, el: 11, distMul: 0.92 },
+    top:  { az: 38, el: 56, distMul: 1.04 },
+  };
+  const cfg = presets[name] || presets.hero;
+  camBtns.forEach(b => b.classList.toggle('active', b.dataset.cam === name));
+  controls.autoRotate = false;
+
+  const p = clipDuration > 0 ? animTime / clipDuration : 0;
+  const ep = p * p * (3 - 2 * p);
+  const tgt = camBase.center.clone();
+  tgt.y = openTargetY + (foldTargetY - openTargetY) * ep;
+
+  const az = THREE.MathUtils.degToRad(cfg.az);
+  const el = THREE.MathUtils.degToRad(cfg.el);
+  const d = camBase.baseDist * cfg.distMul;
+  const endPos = new THREE.Vector3(
+    tgt.x + Math.sin(az) * Math.cos(el) * d,
+    tgt.y + Math.sin(el) * d,
+    tgt.z + Math.cos(az) * Math.cos(el) * d
+  );
+
+  if (instant) {
+    camera.position.copy(endPos);
+    controls.target.copy(tgt);
+    controls.update();
+    camTween = null;
+  } else {
+    camTween = {
+      startPos: camera.position.clone(),
+      endPos,
+      startTgt: controls.target.clone(),
+      endTgt: tgt,
+      t: 0,
+      dur: 0.55,
+    };
+  }
+}
+
+openBtn.addEventListener('click', () => {
+  controls.autoRotate = false;
+  dismissHint();
+  setState('open', false);
+});
+foldBtn.addEventListener('click', () => {
+  controls.autoRotate = false;
+  dismissHint();
+  setState('fold', false);
+});
+foldRange.addEventListener('input', () => {
+  controls.autoRotate = false;
+  dismissHint();
+  const p = Number(foldRange.value) / 100;
+  targetTime = p * clipDuration;
+  syncAnim(targetTime);
+});
+camBtns.forEach(b => b.addEventListener('click', () => {
+  dismissHint();
+  moveCameraPreset(b.dataset.cam, false);
+}));
+
+window.__OTB_VIEWER__ = {
+  setState: (s, instant = true) => setState(s, instant),
+  setProgress: (p) => {
+    const clamped = Math.max(0, Math.min(1, p));
+    targetTime = clamped * clipDuration;
+    syncAnim(targetTime);
+  },
+  setPreset: (name, instant = true) => moveCameraPreset(name, instant),
+};
+
+loader.load(
+  './otb01_fold.glb?v=4',
+  (gltf) => {
+    const root = gltf.scene;
+    root.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    scene.add(root);
+
+    if (gltf.animations && gltf.animations.length > 0) {
+      mixer = new THREE.AnimationMixer(root);
+      clipDuration = Math.max(...gltf.animations.map(c => c.duration));
+      actions = gltf.animations.map((clip) => {
+        const a = mixer.clipAction(clip);
+        a.clampWhenFinished = true;
+        a.setLoop(THREE.LoopOnce, 1);
+        a.play();
+        a.paused = true;
+        a.time = 0;
+        return a;
+      });
+      mixer.update(0);
+    }
+
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const r = size.length() / 2 * 1.16;
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(r * 8, r * 8),
+      new THREE.ShadowMaterial({ opacity: 0.16 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = box.min.y;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    keyLight.position.set(center.x + r * 1.6, center.y + r * 3.1, center.z + r * 1.8);
+    keyLight.target.position.copy(center);
+    const sc = keyLight.shadow.camera;
+    sc.left = sc.bottom = -r * 1.6;
+    sc.right = sc.top = r * 1.6;
+    sc.near = r * 0.1;
+    sc.far = r * 9;
+    sc.updateProjectionMatrix();
+
+    const yOffset = camera.aspect < 0.92 ? -size.y * 0.11 : -size.y * 0.06;
+    const target = center.clone().add(new THREE.Vector3(0, yOffset, 0));
+    openTargetY = target.y;
+    foldTargetY = target.y - size.y * 0.11;
+
+    camera.near = r / 80;
+    camera.far = r * 80;
+
+    const vf = THREE.MathUtils.degToRad(camera.fov / 2);
+    const hf = Math.atan(Math.tan(vf) * camera.aspect);
+    const dist = (r / Math.sin(Math.min(vf, hf))) * (camera.aspect < 0.92 ? 1.15 : 1.16);
+    camBase = { center: target.clone(), baseDist: dist };
+
+    controls.minDistance = r * 0.65;
+    controls.maxDistance = dist * 2.15;
+
+    moveCameraPreset('hero', true);
+    setState(INITIAL_STATE, true);
+
+    loadEl.classList.add('hide');
+    setTimeout(() => loadEl.remove(), 400);
+    headerEl.classList.add('show');
+    camPresetsEl.classList.add('show');
+    hintEl.classList.add('show');
+    dockEl.classList.add('show');
+    window.__OTB_READY__ = true;
+  },
+  (xhr) => {
+    if (xhr.total) {
+      const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+      loadText.textContent = `3D 모델 불러오는 중… ${pct}%`;
+      loadBar.style.width = `${Math.max(8, pct)}%`;
+    }
+  },
+  (err) => {
+    console.error('GLB load failed:', err);
+    loadText.textContent = '모델을 불러오지 못했어요. 새로고침해 주세요.';
+  }
+);
+
+let lastTs = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.15, (now - lastTs) / 1000);
+  lastTs = now;
+
+  if (mixer && actions.length && Math.abs(targetTime - animTime) > 0.0005) {
+    const dir = Math.sign(targetTime - animTime);
+    const speed = 1.25; // ~1.7s realistic choreography
+    let nextTime = animTime + dir * dt * speed;
+    if ((dir > 0 && nextTime >= targetTime) || (dir < 0 && nextTime <= targetTime)) {
+      nextTime = targetTime;
+    }
+    syncAnim(nextTime);
+  }
+
+  if (camTween) {
+    camTween.t = Math.min(1, camTween.t + dt / camTween.dur);
+    const u = camTween.t;
+    const eu = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    camera.position.lerpVectors(camTween.startPos, camTween.endPos, eu);
+    controls.target.lerpVectors(camTween.startTgt, camTween.endTgt, eu);
+    if (u >= 1) camTween = null;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

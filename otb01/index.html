@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>테이블바이크 상세페이지 3D 뷰어 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #1A1918;
+    color: #F4F2EE;
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    background: rgba(26, 25, 24, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .bar h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .bar span.sub {
+    color: #A8A39B;
+    font-weight: 400;
+    margin-left: 8px;
+    font-size: 13px;
+  }
+  .controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .controls button, .controls a {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: transparent;
+    color: #E7E4DE;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .controls button.active {
+    background: #F4F2EE;
+    color: #1A1918;
+    border-color: #F4F2EE;
+  }
+
+  .stage {
+    display: flex;
+    justify-content: center;
+    padding: 28px 16px 60px;
+  }
+  .pdp-shell {
+    width: 100%;
+    max-width: 860px;
+    background: #FFFFFF;
+    color: #24221F;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+    transition: max-width .25s ease;
+  }
+  .pdp-shell.mobile {
+    max-width: 390px;
+    border-radius: 32px;
+    border: 8px solid #2E2D2B;
+  }
+  .pdp-section {
+    padding: 56px 32px;
+    text-align: center;
+    background: #FAF9F7;
+  }
+  .pdp-section .kicker {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #8A847B;
+    margin-bottom: 12px;
+  }
+  .pdp-section h2 {
+    margin: 0 0 12px;
+    font-size: clamp(24px, 3.2vw, 34px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.3;
+    word-break: keep-all;
+  }
+  .pdp-section p {
+    margin: 0 auto;
+    max-width: 480px;
+    font-size: 15px;
+    line-height: 1.65;
+    color: #625E57;
+    word-break: keep-all;
+  }
+
+  /* Exact Cafe24 Edibot iframe block */
+  .cafe24-embed-wrap {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    background: #F2F0EC;
+  }
+  .cafe24-embed-wrap iframe {
+    display: block;
+    width: 100%;
+    height: min(860px, 92vw);
+    min-height: 460px;
+    border: 0;
+  }
+  .pdp-shell.mobile .cafe24-embed-wrap iframe {
+    height: 460px;
+    min-height: 420px;
+  }
+
+  .code-note {
+    padding: 28px 32px 36px;
+    background: #24221F;
+    color: #D8D4CC;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .code-note strong { color: #FFFFFF; }
+  .code-note pre {
+    margin: 12px 0 0;
+    padding: 14px;
+    border-radius: 10px;
+    background: #141312;
+    color: #C7E3B0;
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>FITABLE TABLE BIKE · 3D 뷰어 시안 <span class="sub">카페24 상세페이지 iframe 삽입 미리보기</span></h1>
+  <div class="controls">
+    <button id="btn-pc" class="active">PC (860px)</button>
+    <button id="btn-mob">모바일 (390px)</button>
+    <a href="./viewer.html" target="_blank">뷰어 단독 열기 ↗</a>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="pdp-shell" id="shell">
+    <div class="pdp-section">
+      <div class="kicker">360° INTERACTIVE VIEW</div>
+      <h2>테이블을 떼지 않고,<br>그대로 접히는 26.5cm 슬림 구조</h2>
+      <p>아래 제품을 직접 돌려보고, 하단 바를 밀거나 «접힘 / 펼침» 버튼을 눌러 테이블째 접히는 구조를 확인해 보세요.</p>
+    </div>
+
+    <!-- 카페24 에디봇 HTML 블록에 들어가는 실제 코드 영역 -->
+    <div class="cafe24-embed-wrap">
+      <iframe
+        id="fitable3d"
+        src="./viewer.html"
+        title="핏에이블 테이블바이크 3D 모델"
+        loading="lazy">
+      </iframe>
+    </div>
+
+    <div class="pdp-section" style="background:#FFFFFF;">
+      <div class="kicker">SCROLL CHECK</div>
+      <h2>모바일 스크롤 테스트 영역</h2>
+      <p>3D 영역 위에서 손가락으로 위아래 스크롤할 때 페이지 이동이 막히지 않도록 처리되어 있습니다.</p>
+    </div>
+
+    <div class="code-note">
+      <strong>카페24 상품 상세(에디봇 HTML 블록) 삽입 코드 예시</strong> — 스킨 수정 불필요
+      <pre>&lt;div style="width:100%;max-width:1000px;margin:0 auto;background:#F2F0EC;"&gt;
+  &lt;iframe src="https://[호스팅도메인]/otb01/viewer.html" title="핏에이블 테이블바이크 3D 모델"
+    style="display:block;width:100%;height:100vw;max-height:900px;min-height:420px;border:0;"&gt;&lt;/iframe&gt;
+&lt;/div&gt;</pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const shell = document.getElementById('shell');
+const btnPc = document.getElementById('btn-pc');
+const btnMob = document.getElementById('btn-mob');
+btnPc.onclick = () => { shell.classList.remove('mobile'); btnPc.classList.add('active'); btnMob.classList.remove('active'); };
+btnMob.onclick = () => { shell.classList.add('mobile'); btnMob.classList.add('active'); btnPc.classList.remove('active'); };
+</script>
+</body>
+</html>
