@@ -85,7 +85,7 @@
   #drag-cue {
     position: fixed;
     left: 50%;
-    bottom: 156px;
+    bottom: 118px;
     transform: translate(-50%, 0);
     display: inline-flex;
     align-items: center;
@@ -130,12 +130,12 @@
   #controls {
     position: fixed;
     left: 50%;
-    bottom: 26px;
+    bottom: 34px;
     transform: translate(-50%, 8px);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     width: calc(100% - 48px);
     max-width: 340px;
     opacity: 0;
@@ -176,62 +176,6 @@
     background: #FFFFFF;
     color: #1D1E20;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-  }
-  /* Slim fore/aft saddle adjustment sub-row (visible in open mode only) */
-  #saddle-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    width: 100%;
-    padding: 4px 6px 4px 12px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    transition: opacity .25s ease, max-height .25s ease, padding .25s ease;
-    max-height: 44px;
-    overflow: hidden;
-  }
-  #saddle-row.hidden {
-    opacity: 0;
-    max-height: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    border-color: transparent;
-    pointer-events: none;
-  }
-  #saddle-row .lbl {
-    font-size: 12.5px;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    color: #B4B7BC;
-    white-space: nowrap;
-  }
-  .saddle-btns {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 3px;
-    width: 174px;
-  }
-  .saddle-btns button {
-    font: inherit;
-    font-size: 12.5px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    height: 28px;
-    border: 0;
-    border-radius: 4px;
-    background: transparent;
-    color: #A4A8AE;
-    cursor: pointer;
-    transition: background .2s ease, color .2s ease;
-  }
-  .saddle-btns button:hover { color: #FFFFFF; }
-  .saddle-btns button[aria-pressed="true"] {
-    background: rgba(255, 255, 255, 0.92);
-    color: #1D1E20;
   }
   .footnote {
     font-size: 12px;
@@ -289,19 +233,15 @@
       font-size: 12.5px;
     }
     #drag-cue {
-      bottom: 132px;
+      bottom: 96px;
       font-size: 11.5px;
       padding: 6px 12px;
     }
     #controls {
-      bottom: 18px;
-      gap: 7px;
-      max-width: 288px;
+      bottom: 22px;
+      gap: 9px;
+      max-width: 280px;
     }
-    #saddle-row { padding: 3px 5px 3px 10px; }
-    #saddle-row .lbl { font-size: 11.5px; }
-    .saddle-btns { width: 148px; }
-    .saddle-btns button { font-size: 11.5px; height: 26px; }
     .btn-group button {
       font-size: 13.5px;
       height: 40px;
@@ -337,18 +277,10 @@
   <span id="drag-cue-text">마우스로 드래그해 360° 돌려보세요</span>
 </div>
 
-<div id="controls" role="group" aria-label="펼침 접힘 및 안장 조절">
+<div id="controls" role="group" aria-label="펼침 접힘 전환">
   <div class="btn-group">
     <button data-state="open" aria-pressed="true">펼침</button>
     <button data-state="fold" aria-pressed="false">접힘</button>
-  </div>
-  <div id="saddle-row" role="group" aria-label="안장 앞뒤 조절">
-    <span class="lbl">안장 앞뒤</span>
-    <div class="saddle-btns">
-      <button data-slide="front" aria-pressed="false">앞</button>
-      <button data-slide="mid" aria-pressed="true">기본</button>
-      <button data-slide="back" aria-pressed="false">뒤</button>
-    </div>
   </div>
   <div class="footnote">접었을 때 최대 폭 26.5cm (안장 분리 시 20cm)</div>
 </div>
@@ -422,8 +354,6 @@ if (MOB) dragCueText.textContent = '손가락으로 드래그해 360° 돌려보
 const controlsEl = document.getElementById('controls');
 const openBtn = controlsEl.querySelector('[data-state="open"]');
 const foldBtn = controlsEl.querySelector('[data-state="fold"]');
-const saddleRowEl = document.getElementById('saddle-row');
-const slideBtns = [...saddleRowEl.querySelectorAll('button')];
 
 let userInteracting = false;
 controls.addEventListener('start', () => {
@@ -449,27 +379,6 @@ let animTime = 0;
 let targetTime = 0;
 let openTargetY = null;
 let foldTargetY = null;
-let saddleSlider = null;
-let saddleBaseZ = 0;
-let slidePos = 0.030;
-let targetSlide = 0.030;
-let lastOpenSlideKey = 'mid';
-const SLIDE_MAP = { front: -0.025, mid: 0.030, back: 0.095 };
-
-function applySaddleSlide(meters) {
-  slidePos = meters;
-  if (saddleSlider) {
-    // glTF Y-up maps Blender +Y (rear) to -Z
-    saddleSlider.position.z = saddleBaseZ - slidePos;
-  }
-}
-
-function setSaddleSlide(key, instant = false) {
-  lastOpenSlideKey = key;
-  slideBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.slide === key)));
-  targetSlide = SLIDE_MAP[key] ?? 0.030;
-  if (instant) applySaddleSlide(targetSlide);
-}
 
 function syncAnim(t) {
   animTime = Math.max(0, Math.min(clipDuration, t));
@@ -491,41 +400,27 @@ function setState(state, instant = false) {
   const isFold = state === 'fold';
   openBtn.setAttribute('aria-pressed', String(!isFold));
   foldBtn.setAttribute('aria-pressed', String(isFold));
-  saddleRowEl.classList.toggle('hidden', isFold);
   targetTime = isFold ? clipDuration : 0;
-  targetSlide = isFold ? 0.0 : (SLIDE_MAP[lastOpenSlideKey] ?? 0.030);
-  if (instant) {
-    syncAnim(targetTime);
-    applySaddleSlide(targetSlide);
-  }
+  if (instant) syncAnim(targetTime);
 }
 
 openBtn.addEventListener('click', () => {
   controls.autoRotate = false;
-  dragCueEl.classList.add('dismissed');
   setState('open', false);
 });
 foldBtn.addEventListener('click', () => {
   controls.autoRotate = false;
-  dragCueEl.classList.add('dismissed');
   setState('fold', false);
 });
-slideBtns.forEach(b => b.addEventListener('click', () => {
-  controls.autoRotate = false;
-  dragCueEl.classList.add('dismissed');
-  setSaddleSlide(b.dataset.slide, false);
-}));
 
 window.__OTB_VIEWER__ = {
   setState: (s, instant = true) => setState(s, instant),
-  setSlide: (k, instant = true) => setSaddleSlide(k, instant),
   setProgress: (p) => {
     const clamped = Math.max(0, Math.min(1, p));
     targetTime = clamped * clipDuration;
     syncAnim(targetTime);
     openBtn.setAttribute('aria-pressed', String(clamped <= 0.5));
     foldBtn.setAttribute('aria-pressed', String(clamped > 0.5));
-    saddleRowEl.classList.toggle('hidden', clamped > 0.5);
   },
   setView: (x, y, z, tx, ty, tz) => {
     controls.autoRotate = false;
@@ -536,7 +431,7 @@ window.__OTB_VIEWER__ = {
 };
 
 loader.load(
-  './otb01_fold.glb?v=10',
+  './otb01_fold.glb?v=8',
   (gltf) => {
     const root = gltf.scene;
     root.traverse((o) => {
@@ -546,8 +441,6 @@ loader.load(
       }
     });
     scene.add(root);
-    saddleSlider = root.getObjectByName('SaddleSlider');
-    if (saddleSlider) saddleBaseZ = saddleSlider.position.z;
 
     if (gltf.animations && gltf.animations.length > 0) {
       mixer = new THREE.AnimationMixer(root);
@@ -650,11 +543,6 @@ renderer.setAnimationLoop((now) => {
       nextTime = targetTime;
     }
     syncAnim(nextTime);
-  }
-
-  if (Math.abs(targetSlide - slidePos) > 0.0002) {
-    const nextSlide = slidePos + (targetSlide - slidePos) * Math.min(1, dt * 10);
-    applySaddleSlide(Math.abs(targetSlide - nextSlide) < 0.0004 ? targetSlide : nextSlide);
   }
 
   controls.update();
